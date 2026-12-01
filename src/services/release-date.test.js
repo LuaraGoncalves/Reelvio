@@ -1,4 +1,12 @@
-import { isUpcomingRelease } from './release-date.js';
+import { formatReleaseDate, isUpcomingRelease } from './release-date.js';
+
+describe('formatReleaseDate', () => {
+  it('exibe o mesmo dia da data recebida sem conversao de fuso', () => {
+    expect(formatReleaseDate('2026-12-02')).toBe('02/12/2026');
+    expect(formatReleaseDate('2026-02-30')).toBeNull();
+    expect(formatReleaseDate(null)).toBeNull();
+  });
+});
 
 describe('isUpcomingRelease', () => {
   const today = new Date(2026, 11, 1, 18);
