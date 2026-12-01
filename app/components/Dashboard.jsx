@@ -7,6 +7,7 @@ import SkeletonCard from './SkeletonCard';
 import FeedbackState from './FeedbackState';
 import { fetchFilteredMoviesResult, fetchGenresResult } from '../actions';
 import { SERVICE_STATUS } from '../../src/services/service-result.js';
+import { isUpcomingRelease } from '../../src/services/release-date.js';
 
 export default function Dashboard({
   initialMovies,
@@ -165,6 +166,19 @@ export default function Dashboard({
 
   const currentYear = new Date().getFullYear();
   const years = Array.from(new Array(50), (val, index) => currentYear - index);
+  const releasedMovies = movies.filter((movie) => !isUpcomingRelease(movie));
+  const upcomingMovies = movies.filter((movie) => isUpcomingRelease(movie));
+  const lastMovie = upcomingMovies.at(-1) || releasedMovies.at(-1);
+
+  const renderMovies = (items) =>
+    items.map((movie) => (
+      <div
+        ref={movie === lastMovie ? lastMovieElementRef : undefined}
+        key={`${movie.media_type}-${movie.id}`}
+      >
+        <MovieCard movie={movie} />
+      </div>
+    ));
 
   return (
     <section
@@ -264,16 +278,7 @@ export default function Dashboard({
           />
         ) : movies.length > 0 ? (
           <>
-            {movies.map((movie, index) => {
-              if (movies.length === index + 1) {
-                return (
-                  <div ref={lastMovieElementRef} key={`${movie.id}-${index}`}>
-                    <MovieCard movie={movie} />
-                  </div>
-                );
-              }
-              return <MovieCard key={`${movie.id}-${index}`} movie={movie} />;
-            })}
+            {renderMovies(releasedMovies)}
 
             {/* Exibe Skeletons extras no final durante o Infinite Scroll */}
             {loadingMore &&
@@ -298,6 +303,16 @@ export default function Dashboard({
           />
         )}
       </div>
+      {!loading && upcomingMovies.length > 0 && (
+        <section aria-labelledby="upcoming-title">
+          <div className="dashboard-results-heading">
+            <h2 id="upcoming-title" className="dashboard-eyebrow">
+              Em breve
+            </h2>
+          </div>
+          <div className="movie-container">{renderMovies(upcomingMovies)}</div>
+        </section>
+      )}
     </section>
   );
 }
