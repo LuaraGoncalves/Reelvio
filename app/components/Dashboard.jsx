@@ -34,6 +34,7 @@ export default function Dashboard({
   const [gridColumns, setGridColumns] = useState(1);
   const [carouselPages, setCarouselPages] = useState(1);
   const [carouselPage, setCarouselPage] = useState(0);
+  const [localToday, setLocalToday] = useState(null);
 
   const [filters, setFilters] = useState({
     type: 'all',
@@ -43,6 +44,29 @@ export default function Dashboard({
   });
 
   const [genres, setGenres] = useState([]);
+
+  useEffect(() => {
+    let timer;
+    const updateToday = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      setLocalToday(now);
+      const midnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1
+      );
+      timer = setTimeout(updateToday, midnight.getTime() - now.getTime() + 50);
+    };
+    updateToday();
+    window.addEventListener('focus', updateToday);
+    document.addEventListener('visibilitychange', updateToday);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', updateToday);
+      document.removeEventListener('visibilitychange', updateToday);
+    };
+  }, []);
 
   useEffect(() => {
     const grid = gridRef.current;
@@ -159,9 +183,10 @@ export default function Dashboard({
         !hasMore ||
         movieError ||
         loadedPageRef.current !== page ||
-        movies.filter((movie) => !isUpcomingRelease(movie)).length <
+        !localToday ||
+        movies.filter((movie) => !isUpcomingRelease(movie, localToday)).length <
           gridColumns * 4 ||
-        movies.filter((movie) => !isUpcomingRelease(movie)).length %
+        movies.filter((movie) => !isUpcomingRelease(movie, localToday)).length %
           gridColumns !==
           0
       )
@@ -175,7 +200,16 @@ export default function Dashboard({
 
       if (node) observer.current.observe(node);
     },
-    [loading, loadingMore, hasMore, movieError, page, movies, gridColumns]
+    [
+      loading,
+      loadingMore,
+      hasMore,
+      movieError,
+      page,
+      movies,
+      gridColumns,
+      localToday
+    ]
   );
 
   useEffect(() => {
@@ -202,11 +236,16 @@ export default function Dashboard({
 
   const currentYear = new Date().getFullYear();
   const years = Array.from(new Array(50), (val, index) => currentYear - index);
-  const releasedMovies = movies.filter((movie) => !isUpcomingRelease(movie));
-  const upcomingMovies = movies.filter((movie) => isUpcomingRelease(movie));
+  const releasedMovies = localToday
+    ? movies.filter((movie) => !isUpcomingRelease(movie, localToday))
+    : [];
+  const upcomingMovies = localToday
+    ? movies.filter((movie) => isUpcomingRelease(movie, localToday))
+    : [];
   useEffect(() => {
     if (
       loading ||
+      !localToday ||
       loadingMore ||
       !hasMore ||
       movieError ||
@@ -220,6 +259,7 @@ export default function Dashboard({
     setPage((current) => current + 1);
   }, [
     loading,
+    localToday,
     loadingMore,
     hasMore,
     movieError,
@@ -344,7 +384,7 @@ export default function Dashboard({
         aria-live="polite"
         aria-busy={loading || loadingMore}
       >
-        {loading ? (
+        {loading || !localToday ? (
           Array.from({ length: gridColumns * 4 }).map((_, i) => (
             <SkeletonCard key={i} />
           ))
@@ -377,7 +417,7 @@ export default function Dashboard({
           />
         )}
       </div>
-      {!loading && movies.length > 0 && (
+      {!loading && localToday && movies.length > 0 && (
         <section className="upcoming-section" aria-labelledby="upcoming-title">
           <div className="upcoming-heading">
             <h2 id="upcoming-title">Em breve</h2>
@@ -473,7 +513,7 @@ export default function Dashboard({
           )}
         </section>
       )}
-      {!loading && movies.length > 0 && (
+      {!loading && localToday && movies.length > 0 && (
         <div
           className="movie-container"
           aria-label="Mais filmes e séries"
@@ -498,7 +538,7 @@ export default function Dashboard({
           )}
         </div>
       )}
-      {!loading && movies.length > 0 && (
+      {!loading && localToday && movies.length > 0 && (
         <div ref={lastMovieElementRef} aria-hidden="true" />
       )}
     </section>

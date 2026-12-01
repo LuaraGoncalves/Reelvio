@@ -38,4 +38,10 @@ describe('isUpcomingRelease', () => {
       ).toBe(false);
     }
   });
+
+  it('remove o titulo de em breve no inicio do dia de lancamento local', () => {
+    const movie = { media_type: 'movie', release_date: '2027-01-01' };
+    expect(isUpcomingRelease(movie, new Date(2026, 11, 31, 23, 59))).toBe(true);
+    expect(isUpcomingRelease(movie, new Date(2027, 0, 1, 0, 0))).toBe(false);
+  });
 });
