@@ -1,6 +1,7 @@
 import { fetchMovieDetailsAndRecs } from '../../actions';
 import Image from 'next/image';
 import SaveButton from './SaveButton';
+import { formatReleaseDate } from '../../../src/services/release-date.js';
 
 // ISR: revalida a cada 1 hora (3600 segundos)
 export const revalidate = 3600;
@@ -33,6 +34,9 @@ export default async function FilmeDetails({ params, searchParams }) {
   const posterPath = details.poster_path
     ? `https://image.tmdb.org/t/p/w500${details.poster_path}`
     : null;
+  const releaseDate = formatReleaseDate(
+    type === 'tv' ? details.first_air_date : details.release_date
+  );
 
   return (
     <main className="details-page">
@@ -71,10 +75,9 @@ export default async function FilmeDetails({ params, searchParams }) {
                 <strong>Duração:</strong> {details.runtime} min
               </p>
             )}
-            {details.release_date && (
+            {releaseDate && (
               <p>
-                <strong>Lançamento:</strong>{' '}
-                {new Date(details.release_date).toLocaleDateString('pt-BR')}
+                <strong>Lançamento:</strong> {releaseDate}
               </p>
             )}
           </div>

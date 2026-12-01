@@ -27,7 +27,14 @@ export default function Dashboard({
   const [reloadKey, setReloadKey] = useState(0);
   const hasMountedRef = useRef(false);
   const loadedFiltersRef = useRef(null);
+  const loadedPageRef = useRef(1);
   const observer = useRef();
+  const upcomingRef = useRef(null);
+  const gridRef = useRef(null);
+  const [gridColumns, setGridColumns] = useState(1);
+  const [carouselPages, setCarouselPages] = useState(1);
+  const [carouselPage, setCarouselPage] = useState(0);
+  const [localToday, setLocalToday] = useState(null);
 
   const [filters, setFilters] = useState({
     type: 'all',
@@ -37,6 +44,44 @@ export default function Dashboard({
   });
 
   const [genres, setGenres] = useState([]);
+
+  useEffect(() => {
+    let timer;
+    const updateToday = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      setLocalToday(now);
+      const midnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1
+      );
+      timer = setTimeout(updateToday, midnight.getTime() - now.getTime() + 50);
+    };
+    updateToday();
+    window.addEventListener('focus', updateToday);
+    document.addEventListener('visibilitychange', updateToday);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', updateToday);
+      document.removeEventListener('visibilitychange', updateToday);
+    };
+  }, []);
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const updateColumns = () => {
+      const tracks = getComputedStyle(grid)
+        .gridTemplateColumns.split(' ')
+        .filter(Boolean);
+      setGridColumns(Math.max(1, tracks.length));
+    };
+    const resizeObserver = new ResizeObserver(updateColumns);
+    resizeObserver.observe(grid);
+    updateColumns();
+    return () => resizeObserver.disconnect();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +105,7 @@ export default function Dashboard({
       hasMountedRef.current = true;
       if (initialMovieCount > 0) {
         loadedFiltersRef.current = filters;
+        loadedPageRef.current = 1;
         return;
       }
     }
@@ -73,6 +119,7 @@ export default function Dashboard({
         const result = await fetchFilteredMoviesResult({ ...filters, page: 1 });
         if (cancelled) return;
         loadedFiltersRef.current = filters;
+        loadedPageRef.current = 1;
         setMovieError(result.error);
         setMovieErrorStatus(result.status);
         setMovies(result.data);
@@ -97,6 +144,7 @@ export default function Dashboard({
         setLoadingMore(true);
         const result = await fetchFilteredMoviesResult({ ...filters, page });
         if (cancelled) return;
+        loadedPageRef.current = page;
         setMovieError(result.error);
         setMovieErrorStatus(result.status);
 
@@ -128,8 +176,21 @@ export default function Dashboard({
 
   const lastMovieElementRef = useCallback(
     (node) => {
-      if (loading || loadingMore) return;
       if (observer.current) observer.current.disconnect();
+      if (
+        loading ||
+        loadingMore ||
+        !hasMore ||
+        movieError ||
+        loadedPageRef.current !== page ||
+        !localToday ||
+        movies.filter((movie) => !isUpcomingRelease(movie, localToday)).length <
+          gridColumns * 4 ||
+        movies.filter((movie) => !isUpcomingRelease(movie, localToday)).length %
+          gridColumns !==
+          0
+      )
+        return;
 
       observer.current = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting && hasMore) {
@@ -139,7 +200,16 @@ export default function Dashboard({
 
       if (node) observer.current.observe(node);
     },
-    [loading, loadingMore, hasMore]
+    [
+      loading,
+      loadingMore,
+      hasMore,
+      movieError,
+      page,
+      movies,
+      gridColumns,
+      localToday
+    ]
   );
 
   useEffect(() => {
@@ -166,16 +236,67 @@ export default function Dashboard({
 
   const currentYear = new Date().getFullYear();
   const years = Array.from(new Array(50), (val, index) => currentYear - index);
-  const releasedMovies = movies.filter((movie) => !isUpcomingRelease(movie));
-  const upcomingMovies = movies.filter((movie) => isUpcomingRelease(movie));
-  const lastMovie = upcomingMovies.at(-1) || releasedMovies.at(-1);
-
+  const releasedMovies = localToday
+    ? movies.filter((movie) => !isUpcomingRelease(movie, localToday))
+    : [];
+  const upcomingMovies = localToday
+    ? movies.filter((movie) => isUpcomingRelease(movie, localToday))
+    : [];
+  useEffect(() => {
+    if (
+      loading ||
+      !localToday ||
+      loadingMore ||
+      !hasMore ||
+      movieError ||
+      !movies.length ||
+      loadedFiltersRef.current !== filters ||
+      loadedPageRef.current !== page ||
+      (releasedMovies.length >= gridColumns * 4 &&
+        releasedMovies.length % gridColumns === 0)
+    )
+      return;
+    setPage((current) => current + 1);
+  }, [
+    loading,
+    localToday,
+    loadingMore,
+    hasMore,
+    movieError,
+    movies.length,
+    filters,
+    page,
+    releasedMovies.length,
+    gridColumns
+  ]);
+  useEffect(() => {
+    const carousel = upcomingRef.current;
+    if (!carousel) return;
+    const update = () => {
+      if (!carousel.clientWidth) return;
+      const distance = Math.max(0, carousel.scrollWidth - carousel.clientWidth);
+      const pages = Math.max(1, Math.ceil(distance / carousel.clientWidth) + 1);
+      setCarouselPages(pages);
+      setCarouselPage(
+        distance
+          ? Math.round((carousel.scrollLeft / distance) * (pages - 1))
+          : 0
+      );
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(carousel);
+    carousel.addEventListener('scroll', update, { passive: true });
+    update();
+    return () => {
+      observer.disconnect();
+      carousel.removeEventListener('scroll', update);
+    };
+  }, [upcomingMovies.length, loading]);
+  const firstMovies = releasedMovies.slice(0, gridColumns * 4);
+  const remainingMovies = releasedMovies.slice(gridColumns * 4);
   const renderMovies = (items) =>
     items.map((movie) => (
-      <div
-        ref={movie === lastMovie ? lastMovieElementRef : undefined}
-        key={`${movie.media_type}-${movie.id}`}
-      >
+      <div key={`${movie.media_type}-${movie.id}`}>
         <MovieCard movie={movie} />
       </div>
     ));
@@ -255,6 +376,7 @@ export default function Dashboard({
       </div>
 
       <div
+        ref={gridRef}
         id="movie-container"
         className="movie-container"
         role="region"
@@ -262,8 +384,10 @@ export default function Dashboard({
         aria-live="polite"
         aria-busy={loading || loadingMore}
       >
-        {loading ? (
-          Array.from({ length: 10 }).map((_, i) => <SkeletonCard key={i} />)
+        {loading || !localToday ? (
+          Array.from({ length: gridColumns * 4 }).map((_, i) => (
+            <SkeletonCard key={i} />
+          ))
         ) : movieError && movies.length === 0 ? (
           <FeedbackState
             variant={movieFeedbackVariant}
@@ -278,23 +402,13 @@ export default function Dashboard({
           />
         ) : movies.length > 0 ? (
           <>
-            {renderMovies(releasedMovies)}
-
-            {/* Exibe Skeletons extras no final durante o Infinite Scroll */}
-            {loadingMore &&
-              Array.from({ length: 5 }).map((_, i) => (
-                <SkeletonCard key={`skel-${i}`} />
-              ))}
-
-            {movieError && (
-              <FeedbackState
-                variant={movieFeedbackVariant}
-                title="Não conseguimos carregar mais conteúdos"
-                message={movieError}
-                actionLabel="Tentar novamente"
-                onAction={retryMovies}
-              />
-            )}
+            {renderMovies(firstMovies)}
+            {hasMore &&
+              !movieError &&
+              firstMovies.length < gridColumns * 4 &&
+              Array.from({ length: gridColumns * 4 - firstMovies.length }).map(
+                (_, i) => <SkeletonCard key={`initial-skeleton-${i}`} />
+              )}
           </>
         ) : (
           <FeedbackState
@@ -303,15 +417,129 @@ export default function Dashboard({
           />
         )}
       </div>
-      {!loading && upcomingMovies.length > 0 && (
-        <section aria-labelledby="upcoming-title">
-          <div className="dashboard-results-heading">
-            <h2 id="upcoming-title" className="dashboard-eyebrow">
-              Em breve
-            </h2>
+      {!loading && localToday && movies.length > 0 && (
+        <section className="upcoming-section" aria-labelledby="upcoming-title">
+          <div className="upcoming-heading">
+            <h2 id="upcoming-title">Em breve</h2>
+            <div className="upcoming-controls">
+              <button
+                type="button"
+                disabled={upcomingMovies.length === 0}
+                title="Ver anteriores"
+                aria-label="Ver lançamentos anteriores"
+                onClick={() =>
+                  upcomingRef.current?.scrollBy({
+                    left: -upcomingRef.current.clientWidth * 0.8,
+                    behavior: 'smooth'
+                  })
+                }
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                disabled={upcomingMovies.length === 0}
+                title="Ver próximos"
+                aria-label="Ver próximos lançamentos"
+                onClick={() =>
+                  upcomingRef.current?.scrollBy({
+                    left: upcomingRef.current.clientWidth * 0.8,
+                    behavior: 'smooth'
+                  })
+                }
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
           </div>
-          <div className="movie-container">{renderMovies(upcomingMovies)}</div>
+          {upcomingMovies.length > 0 ? (
+            <div
+              ref={upcomingRef}
+              className="upcoming-carousel"
+              tabIndex={0}
+              role="region"
+              aria-label="Lançamentos em breve"
+            >
+              {renderMovies(upcomingMovies)}
+            </div>
+          ) : (
+            <p>
+              Nenhum lançamento futuro encontrado nos resultados carregados.
+            </p>
+          )}
+          {upcomingMovies.length > 0 && carouselPages > 1 && (
+            <div className="upcoming-dots" aria-label="Páginas dos lançamentos">
+              {Array.from({ length: carouselPages }, (_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  className={index === carouselPage ? 'is-active' : ''}
+                  aria-label={`Ir para página ${index + 1} de lançamentos`}
+                  aria-current={index === carouselPage ? 'true' : undefined}
+                  onClick={() => {
+                    const carousel = upcomingRef.current;
+                    if (carousel)
+                      carousel.scrollTo({
+                        left:
+                          ((carousel.scrollWidth - carousel.clientWidth) *
+                            index) /
+                          (carouselPages - 1),
+                        behavior: 'smooth'
+                      });
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </section>
+      )}
+      {!loading && localToday && movies.length > 0 && (
+        <div
+          className="movie-container"
+          aria-label="Mais filmes e séries"
+          aria-busy={loadingMore}
+        >
+          {renderMovies(remainingMovies)}
+          {hasMore &&
+            !movieError &&
+            firstMovies.length >= gridColumns * 4 &&
+            (loadingMore || remainingMovies.length % gridColumns !== 0) &&
+            Array.from({
+              length: gridColumns - (remainingMovies.length % gridColumns)
+            }).map((_, i) => <SkeletonCard key={`skel-${i}`} />)}
+          {movieError && (
+            <FeedbackState
+              variant={movieFeedbackVariant}
+              title="Não conseguimos carregar mais conteúdos"
+              message={movieError}
+              actionLabel="Tentar novamente"
+              onAction={retryMovies}
+            />
+          )}
+        </div>
+      )}
+      {!loading && localToday && movies.length > 0 && (
+        <div ref={lastMovieElementRef} aria-hidden="true" />
       )}
     </section>
   );

@@ -38,6 +38,112 @@
   margin-bottom: 0;
 }
 
+.upcoming-section {
+  width: min(100%, 1200px);
+  margin: 2.5rem auto 1rem;
+}
+
+.upcoming-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.75rem;
+}
+
+.upcoming-heading h2 {
+  margin: 0;
+  color: var(--text-light);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.upcoming-section > p {
+  color: var(--text-light);
+  margin: 0;
+}
+
+.upcoming-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.upcoming-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+.upcoming-controls button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--text-light);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.upcoming-controls button:focus-visible,
+.upcoming-carousel:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.upcoming-carousel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 190px;
+  gap: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  padding: 0.25rem 0.15rem 0.75rem;
+}
+.upcoming-carousel::-webkit-scrollbar {
+  display: none;
+}
+.upcoming-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+.upcoming-dots button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.upcoming-dots button::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--text-light);
+  opacity: 0.4;
+}
+.upcoming-dots button.is-active::after {
+  opacity: 1;
+}
+.upcoming-dots button:focus-visible {
+  outline: 2px solid var(--text-light);
+  outline-offset: 2px;
+}
+.upcoming-carousel > div {
+  scroll-snap-align: start;
+}
+@media (max-width: 600px) {
+  .upcoming-carousel {
+    grid-auto-columns: 145px;
+  }
+}
+
 /* Dashboard filters */
 .dashboard-filters {
   display: flex;
