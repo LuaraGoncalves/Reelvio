@@ -281,15 +281,6 @@ nav a.active {
   transform: translateY(-3px);
 }
 
-body.light-mode .footer-icon {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-body.light-mode .footer-icon:hover {
-  background-color: var(--text-color);
-  color: white;
-}
-
 .footer-credits {
   align-items: flex-end;
   justify-content: flex-end;
