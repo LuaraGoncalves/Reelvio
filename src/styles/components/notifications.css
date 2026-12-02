@@ -120,12 +120,12 @@
 }
 
 .notification-translate-button.is-translated {
-  color: #4ade80;
+  color: var(--success-text);
   opacity: 1;
 }
 
 .notification-translate-button.is-error {
-  color: #f87171;
+  color: var(--danger-text);
   cursor: pointer;
   opacity: 1;
 }
@@ -144,17 +144,17 @@
   margin-top: 0.55rem;
   padding: 0.45rem 0.6rem;
   color: var(--text-color);
-  background: rgba(191, 161, 129, 0.1);
-  border: 1px solid rgba(191, 161, 129, 0.22);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-soft-border);
   border-radius: 6px;
   font-size: 0.78rem;
   font-weight: 700;
 }
 
 .notification-translation-state.is-error {
-  color: #fecaca;
-  background: rgba(248, 113, 113, 0.12);
-  border-color: rgba(248, 113, 113, 0.28);
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
 }
 
 .notification-actions {

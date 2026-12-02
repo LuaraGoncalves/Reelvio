@@ -45,10 +45,6 @@ svg.icon {
   outline-offset: 4px;
 }
 
-body.light-mode svg.icon {
-  color: #178582;
-}
-
 #notification-bell:hover svg.icon,
 #search-button:hover svg.icon,
 #theme-toggle:hover svg.icon,
@@ -72,7 +68,7 @@ body.light-mode svg.icon {
 
 #search-button {
   background: transparent;
-  color: #178582;
+  color: var(--text-light);
   font-size: 1.5rem;
   padding: 0 0.2rem;
   padding-bottom: 4px;
@@ -90,7 +86,7 @@ body.light-mode svg.icon {
   justify-content: center;
   padding: 0 0.2rem;
   padding-bottom: 4px;
-  color: #178582;
+  color: var(--text-light);
 }
 
 #search-button:hover {
@@ -167,7 +163,7 @@ body.light-mode svg.icon {
 }
 
 .search-container.active #search-input:focus {
-  box-shadow: 0 0 0 2px rgba(191, 161, 129, 0.3);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .movie-container {
@@ -195,7 +191,7 @@ body.light-mode svg.icon {
   background-color: var(--surface-elevated);
   border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.38);
+  box-shadow: var(--card-shadow);
   transition:
     transform 0.3s ease,
     box-shadow 0.3s ease,
@@ -211,7 +207,7 @@ body.light-mode svg.icon {
 .movie-card:hover,
 .movie-card-link:focus-visible .movie-card {
   transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.58);
+  box-shadow: var(--card-shadow-hover);
   border-color: var(--border-strong);
 }
 
@@ -422,12 +418,12 @@ body.light-mode svg.icon {
   color: var(--text-light);
 }
 .quiz-option.correct {
-  background-color: #28a745;
-  border-color: #28a745;
+  background-color: var(--success);
+  border-color: var(--success);
 }
 .quiz-option.incorrect {
-  background-color: #dc3545;
-  border-color: #dc3545;
+  background-color: var(--danger);
+  border-color: var(--danger);
 }
 .quiz-option:disabled {
   cursor: default;
@@ -440,18 +436,18 @@ body.light-mode svg.icon {
 
 .quiz-option.correct:disabled,
 .quiz-option.correct:disabled:hover {
-  color: #fff;
-  background-color: #28a745;
+  color: var(--button-fg);
+  background-color: var(--success);
 }
 
 .quiz-option.incorrect:disabled,
 .quiz-option.incorrect:disabled:hover {
-  color: #fff;
-  background-color: #dc3545;
+  color: var(--button-fg);
+  background-color: var(--danger);
 }
 
 .error-message {
-  color: #f87171;
+  color: var(--danger-text);
   font-weight: 700;
 }
 
@@ -509,23 +505,23 @@ body.light-mode svg.icon {
   justify-content: center;
   margin-bottom: 18px;
   color: var(--text-light);
-  background: rgba(191, 161, 129, 0.16);
-  border: 1px solid rgba(191, 161, 129, 0.45);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-soft-border);
   border-radius: 999px;
   font-weight: 800;
 }
 
 .feedback-state-error .feedback-state-indicator,
 .error-state svg {
-  color: #fecaca;
-  background: rgba(248, 113, 113, 0.16);
-  border-color: rgba(248, 113, 113, 0.45);
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
 }
 
 .feedback-state-warning .feedback-state-indicator {
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(245, 158, 11, 0.5);
+  color: var(--warning-text);
+  background: var(--warning-soft);
+  border-color: var(--warning-border);
 }
 
 .feedback-state-loading .feedback-state-indicator {

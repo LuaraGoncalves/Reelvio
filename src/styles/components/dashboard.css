@@ -25,7 +25,7 @@
 .dashboard-hero h1 {
   margin: 0;
   padding: 0;
-  text-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+  text-shadow: var(--hero-text-shadow);
 }
 
 .dashboard-results-heading {
